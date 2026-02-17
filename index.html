@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"  name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NurQuest</title>
+
+<style>
+/* ---------- BACKGROUND ---------- */
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: url("https://iili.io/fLmLYl9.png") no-repeat center center fixed;
+  background-size: cover;
+  color: #111827;
+  min-height: 100vh;
+}
+
+/* ---------- HEADER ---------- */
+header {
+  background: rgba(6,95,70,0.85);
+  color: white;
+  padding: 20px;
+  text-align: center;
+  position: relative;
+}
+
+/* ---------- USER HUD ---------- */
+.hud {
+  position: absolute;
+  top: 15px;
+  right: 20px;
+  text-align: right;
+}
+
+.bar {
+  width: 160px;
+  height: 12px;
+  background: rgba(209,250,229,0.6);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: #10b981;
+  width: 0%;
+}
+
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 30px;
+}
+
+/* ---------- HOME GRID ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+}
+
+/* ---------- SECTION TILES ---------- */
+.tile {
+  background: rgba(255,255,255,0.7);
+  border-radius: 20px;
+  padding: 40px 20px;
+  text-align: center;
+  box-shadow: 0 10px 22px rgba(0,0,0,0.25);
+  cursor: pointer;
+  transition: transform 0.2s, background 0.3s;
+}
+
+.tile:hover {
+  transform: scale(1.05);
+}
+
+.tile.visited {
+  background: rgba(16,185,129,0.7);
+  color: white;
+}
+
+.tile.completed {
+  background: rgba(250,204,21,0.8);
+  color: #78350f;
+}
+
+/* ---------- PER SECTION PROGRESS BAR ---------- */
+.progress {
+  width: 100%;
+  height: 8px;
+  background: rgba(0,0,0,0.1);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #10b981;
+  width: 0%;
+}
+
+/* ---------- QUIZ ---------- */
+.card {
+  background: rgba(255,255,255,0.8);
+  border-radius: 18px;
+  padding: 25px;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.25);
+}
+
+button {
+  width: 100%;
+  margin: 8px 0;
+  padding: 12px;
+  background: rgba(16,185,129,0.7);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: rgba(5,150,105,0.8);
+}
+
+.hidden { display: none; }
+.hint { color: #92400e; margin-top: 10px; }
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  header h1 {
+    font-size: 22px;
+  }
+
+  .hud {
+    position: static;
+    margin-top: 10px;
+    text-align: center;
+  }
+
+  button {
+    font-size: 15px;
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="mosque"></div>
+
+<header>
+  <h1>🌙 NurQuest</h1>
+  <p>Game-Based Islamic Learning</p>
+
+<div class="hud">
+  <div style="font-size:14px;">
+    Level <span id="level">1</span> – <span id="title">Curious Learner</span>
+  </div>
+
+  <div class="bar" style="margin:4px 0;">
+    <div class="fill" id="xpBar"></div>
+  </div>
+
+  <button onclick="openAnalytics()" style="
+    padding:4px 8px;
+    font-size:12px;
+    border-radius:6px;
+    border:none;
+    cursor:pointer;
+    background:rgba(255,255,255,0.85);
+  ">
+    📊 Analytics
+  </button>
+</div>
+
+</header>
+
+<main>
+
+<h2 style="color:white; margin-bottom:10px;">Quizzes</h2>
+<div id="home" class="grid"></div>
+
+<div id="gamesSection">
+  <h2 style="color:white; margin:40px 0 10px;">🎮 Games</h2>
+  <div class="card" style="text-align:center; opacity:0.7;">
+    <h3>Coming soon!</h3>
+  </div>
+</div>
+
+<div id="analytics" class="card hidden">
+  <h2>📊 Learning Analytics</h2>
+  <div id="analyticsContent"></div>
+  <button onclick="closeAnalytics()">⬅ Back</button>
+</div>
+
+<div id="quiz" class="card hidden">
+
+  <!-- Breadcrumb navigation -->
+  <p id="breadcrumb" style="font-size:14px; opacity:0.7; margin-bottom:8px;"></p>
+
+  <!-- Question -->
+  <h2 id="questionText"></h2>
+
+  <!-- Answer options -->
+  <div id="options"></div>
+
+  <!-- Hint -->
+  <p id="hint" class="hint hidden"></p>
+
+  <!-- Back button -->
+  <button onclick="goHome()">⬅ Back</button>
+
+</div>
+
+
+</main>
+
+<audio id="correctSound"
+  src="https://raw.githubusercontent.com/RubberDucky2705/NurQuest/main/Correct_Chime_SFX_02.wav"
+  preload="auto">
+</audio>
+
+<audio id="wrongSound"
+  src="https://raw.githubusercontent.com/RubberDucky2705/NurQuest/main/Wrong_Buzz_SFX_01.wav"
+  preload="auto">
+</audio>
+
+<script>
+
+function saveProgress() {
+  localStorage.setItem("nurquest_progress", JSON.stringify({
+    xp,
+    level,
+    xpNeeded,
+    sectionState,
+    completedQuestions: Object.fromEntries(
+      Object.entries(sections).map(([sec, qs]) => [
+        sec,
+        qs.map(q => q.completed)
+      ])
+    )
+  }));
+}
+
+function loadProgress() {
+  const data = JSON.parse(localStorage.getItem("nurquest_progress"));
+  if (!data) return;
+
+  xp = data.xp;
+  level = data.level;
+  xpNeeded = data.xpNeeded;
+  Object.assign(sectionState, data.sectionState);
+
+  Object.entries(data.completedQuestions).forEach(([sec, states]) => {
+    states.forEach((done, i) => {
+      if (sections[sec] && sections[sec][i]) {
+        sections[sec][i].completed = done;
+      }
+    });
+  });
+}
+
+
+class Question {
+  constructor(text, options, correct, hint) {
+    this.text = text;
+    this.options = options;
+    this.correct = correct;
+    this.hint = hint;
+    this.completed = false;
+    this.attempts = 0;
+    this.retries = 0;
+  }
+}
+
+
+const titles = [
+  "Curious Learner",
+  "Knowledge Seeker",
+  "Young Explorer",
+  "Rising Scholar",
+  "Noor Bearer"
+];
+
+let xp = 0, level = 1, xpNeeded = 50;
+let current = [], index = 0;
+let currentSection = "";
+
+/* -------- SECTION STATE --------
+0 = not started
+1 = visited
+2 = completed
+-------------------------------- */
+const sectionState = {};
+
+const sectionUnlockLevel = {
+  Aqidah: 1,
+  Akhlaq: 1,
+  Prophets: 1,
+  Salah: 2,
+  Quran: 3,
+  Fasting: 3,
+  Zakah: 4,
+  History: 4,
+  Duas: 2
+};
+
+const sections = {
+  Aqidah: [
+    new Question("What is the core declaration of faith in Islam?",
+      [
+        "There is no god but Allah, and Muhammad is His messenger.",
+        "Allah is the Greatest.",
+        "In the name of Allah, the Most Gracious, the Most Merciful.",
+        "Praise be to Allah, Lord of the Worlds."
+      ],
+      0,
+      "There is no god but Allah, and Muhammad is His messenger."
+    ),
+    new Question("How many articles of faith are there in Islam?",
+      ["4", "5", "6", "7"],
+      2,
+      "There are six articles of faith in Islam."
+    ),
+    new Question("Belief in the Divine Decree (Al-Qadr) means believing Allah:",
+      [
+        "Only knows the past.",
+        "Is All-Knowing and has power over all things.",
+        "Forces people to make bad choices.",
+        "Does not interfere with human free will."
+      ],
+      1,
+      "Allah is All-Knowing and has power over all things."
+    ),
+    new Question("Angels in Islam are created from:",
+      ["Clay", "Light (Nur)", "Fire", "Air"],
+      1,
+      "Angels are created from light."
+    ),
+    new Question("Which of these is NOT one of the names of the Final Day?",
+      [
+        "Yawm ad-Deen (Day of Judgement)",
+        "Yawm al-Qiyamah (Day of Resurrection)",
+        "Yawm al-Jumu'ah (Friday)",
+        "Yawm al-Hisab (Day of Reckoning)"
+      ],
+      2,
+      "Yawm al-Jumu'ah refers to Friday."
+    ),
+    new Question("Muslims believe the Qur'an is:",
+      [
+        "The inspired word of God.",
+        "The literal, uncreated word of God.",
+        "A book of poetry by Prophet Muhammad (PBUH).",
+        "A historical record of Arabia."
+      ],
+      1,
+      "The Qur'an is the literal, uncreated word of Allah."
+    ),
+    new Question("Shirk refers to:",
+      [
+        "A type of charity.",
+        "Associating partners with Allah.",
+        "Missing a prayer.",
+        "Breaking a fast."
+      ],
+      1,
+      "Shirk means associating partners with Allah."
+    ),
+    new Question("Which book was revealed to Prophet Musa (Moses)?",
+      ["Injil", "Zabur", "Tawrah", "Suhuf"],
+      2,
+      "The Tawrah was revealed to Prophet Musa."
+    ),
+    new Question("Belief in the Hereafter includes belief in:",
+      [
+        "Only Heaven and Hell.",
+        "The Grave, Resurrection, Judgement, Heaven, and Hell.",
+        "Reincarnation.",
+        "Eternal life on Earth."
+      ],
+      1,
+      "Belief includes the grave, resurrection, judgement, Heaven and Hell."
+    ),
+    new Question("The Oneness of Allah in His Lordship is called:",
+      [
+        "Tawhid al-Uluhiyyah",
+        "Tawhid al-Asma' wa-Sifat",
+        "Tawhid ar-Rububiyyah",
+        "Tawhid al-Ibadah"
+      ],
+      2,
+      "This is called Tawhid ar-Rububiyyah."
+    )
+  ],
+
+  Akhlaq: [
+    new Question("What does the term Ihsan mean?",
+      [
+        "To worship Allah as if you see Him.",
+        "To pray five times a day.",
+        "To be of Arab descent.",
+        "To memorize the Qur'an."
+      ],
+      0,
+      "Ihsan means worshipping Allah as if you see Him."
+    ),
+    new Question("Which characteristic is highly praised in Islam?",
+      ["Arrogance", "Patience (Sabr)", "Stinginess", "Gossip"],
+      1,
+      "Patience is highly praised."
+    ),
+    new Question("Backbiting is compared to eating the flesh of:",
+      [
+        "A forbidden animal.",
+        "Your dead brother.",
+        "A pig.",
+        "An animal not slaughtered properly."
+      ],
+      1,
+      "Backbiting is likened to eating the flesh of your dead brother."
+    ),
+    new Question("What is the Islamic greeting?",
+      [
+        "Good day",
+        "Peace be upon you (As-salamu alaykum)",
+        "May God be with you",
+        "Hello"
+      ],
+      1,
+      "The Islamic greeting is As-salamu alaykum."
+    ),
+    new Question("Which trait should a Muslim build their character upon?",
+      ["Truthfulness (Sidq)", "Cunning", "Suspicion", "Showiness"],
+      0,
+      "Truthfulness is essential."
+    ),
+    new Question("Respecting one's ___ is very important in Islam.",
+      ["Wealth", "Parents", "Status", "Opinions"],
+      1,
+      "Respecting parents is of great importance."
+    ),
+    new Question("What does Amanah mean?",
+      [
+        "Charity",
+        "Trustworthiness and honesty",
+        "Fasting",
+        "Pilgrimage"
+      ],
+      1,
+      "Amanah means trustworthiness."
+    ),
+    new Question("Purifying wealth through charity is meant to:",
+      [
+        "Show off",
+        "Get tax benefits",
+        "Purify greed and help the needy",
+        "Only fulfil obligation"
+      ],
+      2,
+      "It purifies greed and helps the needy."
+    ),
+    new Question("Kindness to animals is considered:",
+      [
+        "Optional",
+        "A sign of faith",
+        "Only for prophets",
+        "Not important"
+      ],
+      1,
+      "Kindness to animals is a sign of faith."
+    ),
+    new Question("The best among people are those who are:",
+      ["Richest", "Most pious", "Strongest", "Most eloquent"],
+      1,
+      "The best are the most pious."
+    )
+  ],
+  Prophets: [
+  new Question("Who is considered the first prophet and father of mankind?",
+    ["Nuh (Noah)", "Adam", "Ibrahim (Abraham)", "Idris (Enoch)"],
+    1,
+    "Adam is the first prophet and father of mankind."
+  ),
+  new Question("Which prophet is known for his immense patience?",
+    ["Yunus (Jonah)", "Ayyub (Job)", "Dawud (David)", "Sulaiman (Solomon)"],
+    1,
+    "Prophet Ayyub is known for his patience."
+  ),
+  new Question("Which prophet was sent to Egypt and faced the Pharaoh?",
+    ["Ibrahim", "Musa", "Isa", "Yusuf"],
+    1,
+    "Prophet Musa was sent to Pharaoh."
+  ),
+  new Question("Prophet Ibrahim (AS) is known as Al-Khalil meaning:",
+    ["The Truthful", "The Friend of Allah", "Father of Prophets", "Destroyer of Idols"],
+    1,
+    "Al-Khalil means the Friend of Allah."
+  ),
+  new Question("Which prophet could speak to animals and jinn?",
+    ["Dawud", "Sulaiman", "Ilyas", "Yahya"],
+    1,
+    "Prophet Sulaiman was given this ability."
+  ),
+  new Question("Who was the father of Prophet Yusuf?",
+    ["Ishaq", "Ya'qub", "Lut", "Isma'il"],
+    1,
+    "Prophet Ya'qub was Yusuf’s father."
+  ),
+  new Question("Which prophet was saved from the belly of a fish?",
+    ["Dhul-Kifl", "Yunus", "Hud", "Salih"],
+    1,
+    "Prophet Yunus was saved from the fish."
+  ),
+  new Question("Prophet Isa (Jesus) is referred to as:",
+    ["Son of God", "The Messiah (Al-Masih)", "Last Prophet", "King"],
+    1,
+    "Isa is called Al-Masih."
+  ),
+  new Question("The line of prophethood ended with:",
+    ["Isa", "Muhammad (PBUH)", "Ibrahim", "Musa"],
+    1,
+    "Prophet Muhammad is the final prophet."
+  ),
+  new Question("Who built the Ka'bah with his son?",
+    ["Nuh", "Ibrahim", "Ismail", "Both b and c"],
+    3,
+    "Ibrahim and Ismail built the Ka'bah."
+  )
+],
+
+Salah: [
+  new Question("How many obligatory prayers are there daily?",
+    ["3", "5", "7", "17"],
+    1,
+    "There are five obligatory prayers."
+  ),
+  new Question("Which prayer is the Middle Prayer?",
+    ["Fajr", "Dhuhr", "Asr", "Isha"],
+    2,
+    "Asr is the Middle Prayer."
+  ),
+  new Question("Which Surah is recited in every rak'ah?",
+    ["Al-Ikhlas", "Al-Fatihah", "Ayatul Kursi", "Al-Falaq"],
+    1,
+    "Al-Fatihah is recited in every rak'ah."
+  ),
+  new Question("Which direction do Muslims face in prayer?",
+    ["Sun", "Ka'bah in Mecca", "Jerusalem", "Nearest mosque"],
+    1,
+    "Muslims face the Ka'bah."
+  ),
+  new Question("The call to prayer is called:",
+    ["Iqamah", "Adhan", "Takbir", "Salah"],
+    1,
+    "The call to prayer is the Adhan."
+  ),
+  new Question("The prayer after sunset is called:",
+    ["Maghrib", "Isha", "Asr", "Dhuhr"],
+    0,
+    "Maghrib is prayed after sunset."
+  ),
+  new Question("Which prayer is prayed at night voluntarily?",
+    ["Tahajjud", "Duha", "Istikhara", "Janazah"],
+    0,
+    "Tahajjud is the night prayer."
+  ),
+  new Question("What purity is required for Salah?",
+    ["Tayammum only", "Wudu or Ghusl", "Clean clothes", "Clean area"],
+    1,
+    "Wudu or Ghusl is required."
+  )
+],
+
+Quran: [
+  new Question("How many Surahs are in the Qur'an?",
+    ["99", "114", "30", "666"],
+    1,
+    "There are 114 Surahs."
+  ),
+  new Question("In which month was the Qur'an revealed?",
+    ["Muharram", "Ramadan", "Dhul-Hijjah", "Shawwal"],
+    1,
+    "The Qur'an was revealed in Ramadan."
+  ),
+  new Question("The first word revealed was:",
+    ["Pray", "Read (Iqra)", "Write", "Say"],
+    1,
+    "The first word was Iqra."
+  ),
+  new Question("Which Surah is the Heart of the Qur'an?",
+    ["Al-Fatihah", "Al-Baqarah", "Ya-Sin", "Al-Ikhlas"],
+    2,
+    "Ya-Sin is the Heart of the Qur'an."
+  ),
+  new Question("The Qur'an is divided into 30 parts called:",
+    ["Surahs", "Ayahs", "Juz'", "Ruku'"],
+    2,
+    "They are called Juz'."
+  ),
+  new Question("The longest Surah is:",
+    ["Al-Imran", "Al-Nisa", "Al-Baqarah", "Al-Ma'idah"],
+    2,
+    "Al-Baqarah is the longest."
+  ),
+  new Question("The Qur'an was revealed in:",
+    ["Persian", "Classical Arabic", "Aramaic", "Urdu"],
+    1,
+    "It was revealed in Arabic."
+  ),
+  new Question("Which is NOT a name of the Qur'an?",
+    ["Al-Furqan", "Adh-Dhikr", "Al-Kitab", "As-Sunnah"],
+    3,
+    "As-Sunnah is not a name of the Qur'an."
+  ),
+  new Question("Approximate number of verses in the Qur'an?",
+    ["1,234", "5,550", "6,236", "10,000"],
+    2,
+    "There are approximately 6,236 verses."
+  )
+],
+
+Fasting: [
+  new Question("Fasting is obligatory in which month?",
+    ["Shawwal", "Muharram", "Ramadan", "Dhul-Hijjah"],
+    2,
+    "Fasting is obligatory in Ramadan."
+  ),
+  new Question("The pre-dawn meal is called:",
+    ["Iftar", "Suhoor", "Sahur", "Both b and c"],
+    3,
+    "Suhoor/Sahur is the pre-dawn meal."
+  ),
+  new Question("The fast is broken with:",
+    ["Suhoor", "Iftar", "Feast", "Zakah"],
+    1,
+    "The fast is broken with Iftar."
+  ),
+  new Question("Who is exempt from fasting?",
+    ["Sick & travelers", "Elderly & pregnant", "Children", "All of the above"],
+    3,
+    "All of the above are exempt."
+  ),
+  new Question("What breaks a fast?",
+    ["Accidental water", "Eating intentionally", "Bad thoughts", "Hunger"],
+    1,
+    "Eating intentionally breaks the fast."
+  ),
+  new Question("Laylatul Qadr occurs in:",
+    ["First 10 nights", "Last 10 nights", "Middle of Ramadan", "Before Eid"],
+    1,
+    "It occurs in the last 10 nights."
+  ),
+  new Question("Charity given at end of Ramadan is:",
+    ["Zakah al-Mal", "Sadaqah", "Zakah al-Fitr", "Khums"],
+    2,
+    "It is Zakah al-Fitr."
+  ),
+  new Question("Purpose of fasting is to attain:",
+    ["Weight loss", "Taqwa", "Recognition", "Sleep"],
+    1,
+    "The purpose is Taqwa."
+  )
+],
+
+Zakah: [
+  new Question("Zakah is one of the:",
+    ["Articles of Faith", "Five Pillars", "Commandments", "Seven Heavens"],
+    1,
+    "Zakah is one of the Five Pillars."
+  ),
+  new Question("Zakah is due after holding wealth for:",
+    ["One day", "One week", "One lunar year", "One month"],
+    2,
+    "It is due after one lunar year."
+  ),
+  new Question("Standard Zakah rate is:",
+    ["1%", "2.5%", "5%", "10%"],
+    1,
+    "The rate is 2.5%."
+  ),
+  new Question("Who is NOT eligible for Zakah?",
+    ["Poor", "Wealthy", "Debtors", "Travelers"],
+    1,
+    "The wealthy are not eligible."
+  ),
+  new Question("Voluntary charity is called:",
+    ["Zakah", "Sadaqah", "Nisab", "Riba"],
+    1,
+    "Voluntary charity is Sadaqah."
+  )
+],
+
+History: [
+  new Question("Where was Prophet Muhammad (PBUH) born?",
+    ["Medina", "Jerusalem", "Mecca", "Cairo"],
+    2,
+    "He was born in Mecca."
+  ),
+  new Question("The migration to Medina is called:",
+    ["Hijrah", "Jihad", "Ghazwah", "Bai'ah"],
+    0,
+    "The migration is called Hijrah."
+  ),
+  new Question("First battle in Islam?",
+    ["Khandaq", "Badr", "Uhud", "Hunayn"],
+    1,
+    "The first battle was Badr."
+  ),
+  new Question("First mosque in Medina?",
+    ["Masjid al-Haram", "Masjid al-Aqsa", "Masjid Quba", "Masjid an-Nabawi"],
+    2,
+    "The first mosque was Masjid Quba."
+  ),
+  new Question("The Prophet passed away in:",
+    ["610 CE", "622 CE", "632 CE", "650 CE"],
+    2,
+    "He passed away in 632 CE."
+  )
+],
+
+Duas: [
+  new Question("What is said before beginning an action?",
+    ["Alhamdulillah", "Bismillah", "Allahu Akbar", "Astaghfirullah"],
+    1,
+    "Say Bismillah before actions."
+  ),
+  new Question("Response to Alhamdulillah after sneeze?",
+    ["Wa alaykum as-salam", "Yarhamukallah", "Wa iyyakum", "No response"],
+    1,
+    "The response is Yarhamukallah."
+  ),
+  new Question("What does Subhanallah mean?",
+    ["Praise Allah", "Allah is Greatest", "Glory be to Allah", "Seek forgiveness"],
+    2,
+    "Subhanallah means Glory be to Allah."
+  ),
+  new Question("What is said when grateful?",
+    ["InshaAllah", "Alhamdulillah", "Mashallah", "JazakAllah Khair"],
+    1,
+    "Alhamdulillah expresses gratitude."
+  ),
+  new Question("Dua for seeking knowledge begins with:",
+    ["Rabbi zidni 'ilma", "Allahumma inni as'aluka 'ilman naafi'an", "Bismillah", "Both a and b"],
+    3,
+    "Both phrases are used for seeking knowledge."
+  )
+]
+};
+Object.keys(sections).forEach(s => sectionState[s] = 0);
+
+const home = document.getElementById("home");
+
+function renderHome() {
+  home.innerHTML = "";
+  Object.keys(sections).forEach(s => {
+    const div = document.createElement("div");
+    div.className = "tile";
+
+    const required = sectionUnlockLevel[s] || 1;
+    const locked = level < required;
+
+    if (sectionState[s] === 1) div.classList.add("visited");
+    if (sectionState[s] === 2) div.classList.add("completed");
+    if (locked) div.style.opacity = "0.4";
+
+    const total = sections[s].length;
+    const done = sections[s].filter(q => q.completed).length;
+    const percent = Math.round((done / total) * 100);
+
+    div.innerHTML = `
+      <h2>${s}</h2>
+      ${locked ? `<p>🔒 Unlocks at Level ${required}</p>` : ""}
+      <div class="progress">
+        <div class="progress-fill" style="width:${percent}%"></div>
+      </div>
+      <small>${done} / ${total} completed</small>
+    `;
+
+    div.onclick = () => {
+      if (!locked) start(s);
+      else alert(`Reach Level ${required} to unlock ${s}`);
+    };
+
+    home.appendChild(div);
+  });
+}
+
+
+loadProgress();
+updateHUD();
+
+renderHome();
+
+function start(name) {
+  document.getElementById("bgm").play().catch(() => {});
+  currentSection = name;
+  sectionState[name] = Math.max(sectionState[name], 1);
+  current = sections[name];
+  index = 0;
+  home.classList.add("hidden");
+  document.getElementById("gamesSection").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
+  load();
+}
+
+function load() {
+  const q = current[index];
+  document.getElementById("breadcrumb").innerText =
+    `${currentSection} › Question ${index + 1} of ${current.length}`;
+
+  document.getElementById("questionText").innerText = q.text;
+  const opt = document.getElementById("options");
+  opt.innerHTML = "";
+  document.getElementById("hint").classList.add("hidden");
+
+  q.options.forEach((o, i) => {
+    const b = document.createElement("button");
+    b.innerText = o;
+    b.onclick = () => check(q, i);
+    opt.appendChild(b);
+  });
+}
+
+
+function check(q, i) {
+  q.attempts++;
+
+  if (i === q.correct) {
+    document.getElementById("correctSound").play();
+
+    if (!q.completed) {
+      xp += 10;
+      q.completed = true;
+
+      while (xp >= xpNeeded) {
+        xp -= xpNeeded;
+        level++;
+        xpNeeded = Math.ceil(xpNeeded * 1.2);
+      }
+    }
+
+    index++;
+    saveProgress();
+    updateHUD();
+
+    if (index < current.length) {
+      load();
+    } else {
+      sectionState[currentSection] = 2;
+      goHome();
+    }
+
+  } else {
+    q.retries++;
+    document.getElementById("wrongSound").play();
+
+    const h = document.getElementById("hint");
+    h.innerText = "Hint: " + q.hint;
+    h.classList.remove("hidden");
+
+    saveProgress();
+  }
+}
+
+
+
+
+function updateHUD() {
+  document.getElementById("level").innerText = level;
+  document.getElementById("title").innerText =
+    titles[Math.min(level - 1, titles.length - 1)];
+  document.getElementById("xpBar").style.width =
+    (xp / xpNeeded * 100) + "%";
+}
+
+function goHome() {
+  document.getElementById("quiz").classList.add("hidden");
+  home.classList.remove("hidden");
+  document.getElementById("gamesSection").classList.remove("hidden");
+  renderHome();
+  saveProgress();
+}
+
+function openAnalytics() {
+  home.classList.add("hidden");
+  document.getElementById("gamesSection").classList.add("hidden");
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("analytics").classList.remove("hidden");
+
+  const box = document.getElementById("analyticsContent");
+  box.innerHTML = "";
+
+  Object.entries(sections).forEach(([name, qs]) => {
+    let attempts = 0, retries = 0, completed = 0;
+
+    qs.forEach(q => {
+      attempts += q.attempts;
+      retries += q.retries;
+      if (q.completed) completed++;
+    });
+
+    box.innerHTML += `
+      <p><b>${name}</b><br>
+      Completed: ${completed}/${qs.length}<br>
+      Attempts: ${attempts}<br>
+      Retries: ${retries}</p>
+      <hr>
+    `;
+  });
+}
+
+function closeAnalytics() {
+  document.getElementById("analytics").classList.add("hidden");
+  home.classList.remove("hidden");
+  document.getElementById("gamesSection").classList.remove("hidden");
+}
+
+</script>
+
+<!-- Background Music -->
+<audio id="bgm"
+  src="https://raw.githubusercontent.com/RubberDucky2705/NurQuest/main/An_Arabian_Insipred_Loop_80bpm_D_major_02.wav"
+  loop>
+</audio>
+
+</body>
+</html>
